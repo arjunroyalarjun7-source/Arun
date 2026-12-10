@@ -19,7 +19,7 @@ import { PresentationDeck } from '../components/PresentationDeck.tsx';
 import { SmartImage } from '../components/SmartImage.tsx';
 import { VideoSection } from '../components/VideoSection.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
-import { apiRequest } from '../lib/api.ts';
+import { fetchCourseBySlugWithFallback } from '../lib/catalogFallback.ts';
 
 export function CourseDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -36,7 +36,7 @@ export function CourseDetailPage() {
     let active = true;
     setLoading(true);
     setError(null);
-    apiRequest<{ course: Course; relatedCourses: Course[] }>(`/api/courses/${encodeURIComponent(slug)}`)
+    fetchCourseBySlugWithFallback(slug)
       .then((res) => {
         if (!active) return;
         setCourse(res.course);

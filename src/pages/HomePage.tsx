@@ -15,7 +15,7 @@ import type { CategoryMeta } from '../../shared/types.ts';
 import { RegistrationSection } from '../components/RegistrationSection.tsx';
 import { SmartImage } from '../components/SmartImage.tsx';
 import { useTheme } from '../context/ThemeContext.tsx';
-import { apiRequest } from '../lib/api.ts';
+import { fetchCategoriesWithFallback } from '../lib/catalogFallback.ts';
 
 type CategoryWithCount = CategoryMeta & { courseCount: number };
 
@@ -30,13 +30,10 @@ export function HomePage() {
     let active = true;
     setLoading(true);
     setLoadError(null);
-    apiRequest<{ categories?: CategoryWithCount[] }>('/api/categories')
-      .then((res) => {
+    fetchCategoriesWithFallback()
+      .then((cats) => {
         if (!active) return;
-        if (!Array.isArray(res.categories)) {
-          throw new Error('Academic streams payload was invalid.');
-        }
-        setCategories(res.categories);
+        setCategories(cats);
       })
       .catch((err) => {
         if (!active) return;

@@ -21,7 +21,10 @@ import { PresentationDeck } from '../components/PresentationDeck.tsx';
 import { SmartImage } from '../components/SmartImage.tsx';
 import { VideoSection } from '../components/VideoSection.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
-import { apiRequest } from '../lib/api.ts';
+import {
+  fetchCategoriesWithFallback,
+  fetchCoursesWithFallback,
+} from '../lib/catalogFallback.ts';
 
 type CategoryWithCount = CategoryMeta & { courseCount: number };
 
@@ -49,17 +52,11 @@ export function CategoryDashboardPage() {
     let active = true;
     setLoading(true);
     setError(null);
-    Promise.all([
-      apiRequest<{ categories?: CategoryWithCount[] }>('/api/categories'),
-      apiRequest<{ courses?: Course[] }>('/api/courses'),
-    ])
-      .then(([catRes, allRes]) => {
+    Promise.all([fetchCategoriesWithFallback(), fetchCoursesWithFallback()])
+      .then(([cats, list]) => {
         if (!active) return;
-        if (!Array.isArray(catRes.categories) || !Array.isArray(allRes.courses)) {
-          throw new Error('Course catalog payload was invalid.');
-        }
-        setCategories(catRes.categories);
-        setAllCourses(allRes.courses);
+        setCategories(cats);
+        setAllCourses(list);
       })
       .catch((err) => {
         if (!active) return;

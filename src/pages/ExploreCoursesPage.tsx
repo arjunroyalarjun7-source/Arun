@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import { COURSE_CATEGORIES, type Course, type CourseCategory } from '../../shared/types.ts';
 import { CourseCard } from '../components/CourseCard.tsx';
-import { apiRequest } from '../lib/api.ts';
+import { fetchCoursesWithFallback } from '../lib/catalogFallback.ts';
 
 export function ExploreCoursesPage() {
   const [selectedCategory, setSelectedCategory] = useState<'ALL' | CourseCategory>('ALL');
@@ -14,19 +14,12 @@ export function ExploreCoursesPage() {
 
   useEffect(() => {
     let active = true;
-    const params = new URLSearchParams();
-    if (selectedCategory !== 'ALL') params.set('category', selectedCategory);
-    if (searchQuery.trim()) params.set('q', searchQuery.trim());
-
     setLoading(true);
     setError(null);
-    apiRequest<{ courses?: Course[] }>(`/api/courses?${params.toString()}`)
-      .then((res) => {
+    fetchCoursesWithFallback(selectedCategory, searchQuery)
+      .then((list) => {
         if (!active) return;
-        if (!Array.isArray(res.courses)) {
-          throw new Error('Course catalog payload was invalid.');
-        }
-        setCourses(res.courses);
+        setCourses(list);
       })
       .catch((err) => {
         if (!active) return;
