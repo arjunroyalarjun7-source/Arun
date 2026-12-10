@@ -9,6 +9,8 @@ export function ExploreCoursesPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -17,11 +19,20 @@ export function ExploreCoursesPage() {
     if (searchQuery.trim()) params.set('q', searchQuery.trim());
 
     setLoading(true);
-    apiRequest<{ courses: Course[] }>(`/api/courses?${params.toString()}`)
+    setError(null);
+    apiRequest<{ courses?: Course[] }>(`/api/courses?${params.toString()}`)
       .then((res) => {
-        if (active) setCourses(res.courses);
+        if (!active) return;
+        if (!Array.isArray(res.courses)) {
+          throw new Error('Course catalog payload was invalid.');
+        }
+        setCourses(res.courses);
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (!active) return;
+        setCourses([]);
+        setError(err instanceof Error ? err.message : 'Unable to load courses right now.');
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -29,7 +40,7 @@ export function ExploreCoursesPage() {
     return () => {
       active = false;
     };
-  }, [selectedCategory, searchQuery]);
+  }, [selectedCategory, searchQuery, reloadKey]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -100,9 +111,11 @@ export function ExploreCoursesPage() {
       </div>
 
       {/* Results Count */}
-      <div className="text-xs font-medium text-slate-500 dark:text-slate-400 font-mono-tabular">
-        Showing {courses.length} verified higher education pathways
-      </div>
+      {!error && (
+        <div className="text-xs font-medium text-slate-500 dark:text-slate-400 font-mono-tabular">
+          Showing {courses.length} verified higher education pathways
+        </div>
+      )}
 
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -112,6 +125,22 @@ export function ExploreCoursesPage() {
               className="h-80 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 animate-pulse"
             />
           ))}
+        </div>
+      ) : error ? (
+        <div className="p-10 text-center bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/60 rounded-xl space-y-3">
+          <p className="font-display text-lg font-bold text-slate-900 dark:text-white">
+            Unable to Load Course Catalog
+          </p>
+          <p className="text-sm text-red-600 dark:text-red-400 max-w-lg mx-auto">
+            {error}
+          </p>
+          <button
+            type="button"
+            onClick={() => setReloadKey((k) => k + 1)}
+            className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer"
+          >
+            Retry Loading Courses
+          </button>
         </div>
       ) : courses.length === 0 ? (
         <div className="p-12 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl">

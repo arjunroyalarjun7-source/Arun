@@ -23,21 +23,32 @@ export function HomePage() {
   const { theme, toggleTheme } = useTheme();
   const [categories, setCategories] = useState<CategoryWithCount[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
-    apiRequest<{ categories: CategoryWithCount[] }>('/api/categories')
+    setLoading(true);
+    setLoadError(null);
+    apiRequest<{ categories?: CategoryWithCount[] }>('/api/categories')
       .then((res) => {
-        if (active) setCategories(res.categories);
+        if (!active) return;
+        if (!Array.isArray(res.categories)) {
+          throw new Error('Academic streams payload was invalid.');
+        }
+        setCategories(res.categories);
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (!active) return;
+        setLoadError(err instanceof Error ? err.message : 'Unable to load academic streams.');
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   const scrollToRegistration = () => {
     const el = document.getElementById('register-form');
@@ -200,6 +211,22 @@ export function HomePage() {
       {loading ? (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
           <div className="h-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 animate-pulse" />
+        </div>
+      ) : loadError ? (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <div className="p-8 text-center bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/60 rounded-2xl space-y-3">
+            <p className="font-display text-lg font-bold text-slate-900 dark:text-white">
+              Unable to Load Academic Streams
+            </p>
+            <p className="text-sm text-red-600 dark:text-red-400">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((k) => k + 1)}
+              className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
         </div>
       ) : (
         <RegistrationSection categories={categories} />

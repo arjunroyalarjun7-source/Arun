@@ -24,7 +24,9 @@ interface DatabaseState {
   adminCredential: AdminCredential | null;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), '.data');
+const DATA_DIR = process.env.VERCEL
+  ? path.resolve('/tmp', '.data')
+  : path.resolve(process.cwd(), '.data');
 const DB_FILE = path.join(DATA_DIR, 'futureway-db.json');
 export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 
@@ -40,10 +42,14 @@ function ensureDirs(): void {
 let dbState: DatabaseState | null = null;
 
 function persistState(state: DatabaseState): void {
-  ensureDirs();
-  const tmpFile = `${DB_FILE}.${crypto.randomUUID()}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(state, null, 2), 'utf8');
-  fs.renameSync(tmpFile, DB_FILE);
+  try {
+    ensureDirs();
+    const tmpFile = `${DB_FILE}.${crypto.randomUUID()}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(state, null, 2), 'utf8');
+    fs.renameSync(tmpFile, DB_FILE);
+  } catch {
+    // Keep in-memory state active if filesystem is read-only
+  }
 }
 
 export function loadDatabase(): DatabaseState {

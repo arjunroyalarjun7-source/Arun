@@ -42,26 +42,36 @@ export function CategoryDashboardPage() {
   const [allCourses, setAllCourses] = useState<Course[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError(null);
     Promise.all([
-      apiRequest<{ categories: CategoryWithCount[] }>('/api/categories'),
-      apiRequest<{ courses: Course[] }>('/api/courses'),
+      apiRequest<{ categories?: CategoryWithCount[] }>('/api/categories'),
+      apiRequest<{ courses?: Course[] }>('/api/courses'),
     ])
       .then(([catRes, allRes]) => {
         if (!active) return;
+        if (!Array.isArray(catRes.categories) || !Array.isArray(allRes.courses)) {
+          throw new Error('Course catalog payload was invalid.');
+        }
         setCategories(catRes.categories);
         setAllCourses(allRes.courses);
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : 'Unable to load dashboard courses.');
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   useEffect(() => {
     setCourses(allCourses.filter((c) => c.category === resolvedCategory));
@@ -344,6 +354,22 @@ export function CategoryDashboardPage() {
                 className="h-80 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 animate-pulse"
               />
             ))}
+          </div>
+        ) : error ? (
+          <div className="p-10 text-center bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/60 rounded-xl space-y-3">
+            <p className="text-base font-semibold text-slate-900 dark:text-white">
+              Unable to Load Stream Courses
+            </p>
+            <p className="text-sm text-red-600 dark:text-red-400 max-w-lg mx-auto">
+              {error}
+            </p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((k) => k + 1)}
+              className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer"
+            >
+              Retry Loading Courses
+            </button>
           </div>
         ) : filteredCourses.length === 0 ? (
           <div className="p-10 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl">
