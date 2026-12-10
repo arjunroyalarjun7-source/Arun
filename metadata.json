@@ -1,0 +1,6 @@
+{
+  "name": "FUTURE WAY",
+  "description": "Your Education. Your Career. Your Future. Student career and higher education guidance platform for BiPC, MPC, Polytechnic, HEC, MEC, and CEC streams.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
